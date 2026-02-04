@@ -2,17 +2,19 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const analyzeRoute = require('./routes/analyze');
+const regulationsRoute = require('./routes/regulations');
 
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 app.use(cors());
 app.use(express.json());
 
 // Routes
 app.use('/api/analyze', analyzeRoute);
+app.use('/api/regulations', regulationsRoute);
 
 app.get('/', (req, res) => {
     res.send('CityShield API is running');

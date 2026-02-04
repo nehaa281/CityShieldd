@@ -22,7 +22,7 @@ const Analyze = () => {
         e.preventDefault();
         setLoading(true);
         try {
-            const response = await axios.post('http://localhost:5000/api/analyze', {
+            const response = await axios.post('http://localhost:5001/api/analyze', {
                 location: locationInput,
                 projectType,
                 projectSize,
