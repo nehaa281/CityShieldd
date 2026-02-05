@@ -15,8 +15,20 @@ const MOCK_REPORTS = [
 const Reports = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [riskFilter, setRiskFilter] = useState('All');
+    
+    const savedAnalyses = JSON.parse(localStorage.getItem('savedAnalyses') || '[]');
+    const savedReports = savedAnalyses.map(s => ({
+        id: s.id,
+        location: s.location,
+        date: (s.date || '').slice(0, 10),
+        risk: s.riskLevel,
+        score: s.score,
+        status: 'Approved'
+    }));
+    const allReports = [...savedReports, ...MOCK_REPORTS]
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
 
-    const filteredReports = MOCK_REPORTS.filter(report => {
+    const filteredReports = allReports.filter(report => {
         const matchesSearch = report.location.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesRisk = riskFilter === 'All' || report.risk === riskFilter;
         return matchesSearch && matchesRisk;

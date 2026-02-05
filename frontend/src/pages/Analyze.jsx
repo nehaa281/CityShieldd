@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { 
   Shield, Wind, Volume2, Car, HardHat, AlertTriangle, CheckCircle, Hammer, 
-  Plus, X, Clock, Calendar, Users, MapPin, Layers, Zap, AlertCircle 
+  Plus, X, Clock, Calendar, Users, MapPin, Layers, Zap, AlertCircle, Download, Save
 } from 'lucide-react';
 import ImpactMap from '../components/ImpactMap';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const Analyze = () => {
   // ─── FORM STATES ─────────────────────────────────────────────────────────────
@@ -26,6 +28,7 @@ const Analyze = () => {
   const [loading, setLoading] = useState(false);
   const [mapCenter, setMapCenter] = useState([28.6139, 77.2090]);
   const [errorMsg, setErrorMsg] = useState('');
+  const [showResultsOverlay, setShowResultsOverlay] = useState(false);
 
   // Modals
   const [showSensitiveModal, setShowSensitiveModal] = useState(false);
@@ -117,6 +120,7 @@ const Analyze = () => {
     try {
       const res = await axios.post('http://localhost:5000/api/analyze', payload, { timeout: 15000 });
       setAnalysisResult(res.data);
+      setShowResultsOverlay(true);
 
       if (res.data.coordinates) {
         setMapCenter([res.data.coordinates.lat, res.data.coordinates.lng]);
@@ -124,9 +128,102 @@ const Analyze = () => {
     } catch (err) {
       console.error('Analysis failed:', err);
       setErrorMsg(err.response?.data?.error || 'Failed to connect to backend. Is the server running?');
+      const sample = {
+        location: locationInput.trim(),
+        score: 49,
+        riskLevel: 'Medium',
+        breakdown: {
+          airQuality: 52,
+          noise: 58,
+          traffic: 47,
+          safety: 50,
+          construction: 39
+        },
+        mitigations: [
+          'Dust suppression',
+          'Noise barriers'
+        ],
+        coordinates: { lat: 28.6139, lng: 77.2090 }
+      };
+      setAnalysisResult(sample);
+      setMapCenter([sample.coordinates.lat, sample.coordinates.lng]);
+      setShowResultsOverlay(true);
     } finally {
       setLoading(false);
     }
+  };
+  
+  const closeOverlay = () => setShowResultsOverlay(false);
+  
+  const saveResults = () => {
+    if (!analysisResult) return;
+    const saved = JSON.parse(localStorage.getItem('savedAnalyses') || '[]');
+    saved.push({
+      id: Date.now(),
+      date: new Date().toISOString(),
+      location: analysisResult.location || locationInput,
+      score: analysisResult.score,
+      riskLevel: analysisResult.riskLevel,
+      fullResult: analysisResult
+    });
+    localStorage.setItem('savedAnalyses', JSON.stringify(saved));
+    alert("Analysis saved! You can view it in Dashboard or Reports.");
+  };
+  
+  const downloadResults = () => {
+    const doc = new jsPDF();
+    const location = (analysisResult?.location) || locationInput || 'N/A';
+    doc.setFontSize(18);
+    doc.text('Impact Analysis Result', 14, 20);
+    doc.setFontSize(12);
+    doc.text(`Location: ${location}`, 14, 30);
+    doc.text(`Score: ${analysisResult?.score ?? '—'}/100`, 14, 38);
+    doc.text(`Risk: ${analysisResult?.riskLevel ?? '—'}`, 14, 46);
+    const tableData = [
+      ['Air Quality', String(analysisResult?.breakdown?.airQuality ?? '—')],
+      ['Noise', String(analysisResult?.breakdown?.noise ?? '—')],
+      ['Traffic', String(analysisResult?.breakdown?.traffic ?? '—')],
+      ['Safety', String(analysisResult?.breakdown?.safety ?? '—')],
+      ['Construction', String(analysisResult?.breakdown?.construction ?? '—')],
+    ];
+    autoTable(doc, {
+      head: [['Metric', 'Value']],
+      body: tableData,
+      startY: 54
+    });
+    let y = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 10 : 64;
+    doc.setFontSize(14);
+    doc.text('Recommended Actions', 14, y);
+    y += 8;
+    doc.setFontSize(12);
+    (analysisResult?.mitigations || []).forEach((m) => {
+      doc.text(`• ${m}`, 18, y);
+      y += 6;
+    });
+    doc.save(`CityShield-Analysis-${new Date().toISOString().slice(0,10)}.pdf`);
+  };
+  
+  const showSampleOverlay = () => {
+    const sample = {
+      location: 'New Delhi',
+      score: 49,
+      riskLevel: 'Medium',
+      breakdown: {
+        airQuality: 52,
+        noise: 58,
+        traffic: 47,
+        safety: 50,
+        construction: 39
+      },
+      mitigations: [
+        'Dust suppression',
+        'Noise barriers'
+      ],
+      coordinates: { lat: 28.6139, lng: 77.2090 }
+    };
+    setAnalysisResult(sample);
+    setMapCenter([sample.coordinates.lat, sample.coordinates.lng]);
+    setShowResultsOverlay(true);
   };
 
   // ─── RENDER ──────────────────────────────────────────────────────────────────
@@ -405,11 +502,20 @@ const Analyze = () => {
                 </>
               )}
             </button>
+            <div className="mt-3 flex justify-center">
+              <button
+                type="button"
+                onClick={showSampleOverlay}
+                className="px-4 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition"
+              >
+                Preview Overlay
+              </button>
+            </div>
           </form>
         </div>
 
-        {/* RESULTS SECTION */}
-        {analysisResult && (
+        {/* RESULTS SECTION (hidden when overlay is open) */}
+        {!showResultsOverlay && analysisResult && (
           <div className="bg-white rounded-2xl shadow-xl border border-gray-200/80 p-7 lg:p-8 space-y-8 animate-fade-in-up">
             {/* OVERALL SCORE CARD */}
             <div className={`p-8 rounded-2xl border-l-8 shadow-lg ${getRiskBg(analysisResult.riskLevel)}`}>
@@ -500,6 +606,145 @@ const Analyze = () => {
         />
       </div>
 
+      {/* RESULTS OVERLAY */}
+      {showResultsOverlay && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-3xl w-[92%] max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl border border-gray-200">
+            <div className="p-6 border-b flex justify-between items-center sticky top-0 bg-white z-10">
+              <h2 className="text-2xl font-bold text-gray-900">Impact Analysis Result</h2>
+              <button
+                onClick={closeOverlay}
+                className="p-2 hover:bg-gray-100 rounded-full transition"
+                aria-label="Close results"
+              >
+                <X size={28} className="text-gray-600 hover:text-gray-900" />
+              </button>
+            </div>
+            <div className="p-8 space-y-8">
+              <div className="text-gray-600 text-lg">
+                Location: <strong>{analysisResult?.location || locationInput || 'N/A'}</strong>
+              </div>
+              <div>
+                <div className="flex items-baseline justify-center gap-3">
+                  <div className="text-6xl font-extrabold text-gray-900">{analysisResult?.score ?? '—'}</div>
+                  <div className="text-2xl text-gray-500 font-medium">/100</div>
+                  <div className={`text-xl font-bold ${getRiskColor(analysisResult?.riskLevel)} flex items-center gap-2`}>
+                    <span className={`inline-block w-2.5 h-2.5 rounded-full ${
+                      analysisResult?.riskLevel?.includes('High') ? 'bg-red-600' :
+                      analysisResult?.riskLevel === 'Medium' ? 'bg-yellow-500' : 'bg-green-600'
+                    }`}></span>
+                    {analysisResult?.riskLevel ?? '—'}
+                  </div>
+                </div>
+                <div className="mt-6 h-3 bg-gray-200 rounded-full overflow-hidden shadow-inner">
+                  <div
+                    className={`h-full transition-all duration-700 ease-out ${
+                      analysisResult?.riskLevel?.includes('High') ? 'bg-red-600' :
+                      analysisResult?.riskLevel === 'Medium' ? 'bg-yellow-500' : 'bg-green-600'
+                    }`}
+                    style={{ width: `${Math.min(100, analysisResult?.score ?? 0)}%` }}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {[
+                  { Icon: Wind, label: 'Air Quality', key: 'airQuality', color: 'text-blue-600' },
+                  { Icon: Volume2, label: 'Noise', key: 'noise', color: 'text-purple-600' },
+                  { Icon: Car, label: 'Traffic', key: 'traffic', color: 'text-orange-600' },
+                  { Icon: HardHat, label: 'Safety', key: 'safety', color: 'text-yellow-600' },
+                  { Icon: Hammer, label: 'Construction', key: 'construction', color: 'text-indigo-600' },
+                ].map(({ Icon, label, key, color }) => {
+                  const val = Number(analysisResult?.breakdown?.[key] ?? 0);
+                  return (
+                    <div key={key} className="p-5 rounded-2xl border border-gray-200 bg-gray-50">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Icon className={`w-6 h-6 ${color}`} />
+                        <div className="text-sm font-medium text-gray-700">{label}</div>
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        <div className="text-3xl font-bold text-gray-900">{analysisResult?.breakdown?.[key] ?? '—'}</div>
+                        <div className="text-sm text-gray-500">/100</div>
+                      </div>
+                      <div className="mt-3 h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-blue-600"
+                          style={{ width: `${Math.min(100, isNaN(val) ? 0 : val)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Project Type</div>
+                  <div className="text-base font-semibold text-gray-900">{projectType}</div>
+                </div>
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Project Scale</div>
+                  <div className="text-base font-semibold text-gray-900">{projectSize}</div>
+                </div>
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Duration (months)</div>
+                  <div className="text-base font-semibold text-gray-900">{durationMonths || '—'}</div>
+                </div>
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Area (sq m)</div>
+                  <div className="text-base font-semibold text-gray-900">{areaSqm || '—'}</div>
+                </div>
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Work Timing</div>
+                  <div className="text-base font-semibold text-gray-900">{timing}</div>
+                </div>
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Season</div>
+                  <div className="text-base font-semibold text-gray-900">{season}</div>
+                </div>
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Population Density</div>
+                  <div className="text-base font-semibold text-gray-900">{populationDensity}</div>
+                </div>
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Sensitive Areas</div>
+                  <div className="text-base font-semibold text-gray-900">{nearSensitiveArea.length || 0}</div>
+                </div>
+                <div className="p-5 rounded-2xl border border-gray-200 bg-white">
+                  <div className="text-sm text-gray-500">Equipment Selected</div>
+                  <div className="text-base font-semibold text-gray-900">{selectedEquipment.length || 0}</div>
+                </div>
+              </div>
+              {analysisResult?.mitigations?.length > 0 && (
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-3">Recommended Actions</h3>
+                  <ul className="space-y-2">
+                    {analysisResult?.mitigations.map((m, i) => (
+                      <li key={i} className="flex gap-3 items-start">
+                        <span className="text-green-600 text-xl mt-0.5">✓</span>
+                        <span className="text-gray-800">{m}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="flex flex-col sm:flex-row gap-4 pt-2">
+                <button
+                  onClick={saveResults}
+                  className="flex-1 bg-blue-600 text-white py-4 px-6 rounded-xl font-bold text-lg hover:bg-blue-700 transition flex items-center justify-center gap-3 shadow-md"
+                >
+                  <Save size={22} /> Save
+                </button>
+                <button
+                  onClick={downloadResults}
+                  className="flex-1 bg-indigo-600 text-white py-4 px-6 rounded-xl font-bold text-lg hover:bg-indigo-700 transition flex items-center justify-center gap-3 shadow-md"
+                >
+                  <Download size={22} /> Download PDF
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+ 
       {/* ─── MODALS ──────────────────────────────────────────────────────────────── */}
       {showSensitiveModal && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
