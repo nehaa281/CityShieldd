@@ -3,20 +3,31 @@ import { AlertTriangle, TrendingUp, Activity, Calendar, ExternalLink, Map as Map
 import { Link } from 'react-router-dom';
 
 const Dashboard = () => {
+    const savedAnalyses = JSON.parse(localStorage.getItem('savedAnalyses') || '[]')
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
     // Mock Data for Dashboard
     const stats = [
-        { label: 'Total Sites Analyzed', value: '124', icon: <Activity className="text-blue-600" />, color: 'bg-blue-50' },
+        { label: 'Total Sites Analyzed', value: String(savedAnalyses.length || 124), icon: <Activity className="text-blue-600" />, color: 'bg-blue-50' },
         { label: 'High Risk Alerts', value: '18', icon: <AlertTriangle className="text-red-600" />, color: 'bg-red-50' },
         { label: 'Avg Impact Score', value: '42', icon: <TrendingUp className="text-green-600" />, color: 'bg-green-50' },
         { label: 'Pending Approvals', value: '7', icon: <Calendar className="text-orange-600" />, color: 'bg-orange-50' },
     ];
 
-    const recentProjects = [
-        { id: 1, name: 'Connaught Place Redevelopment', type: 'Commercial', score: 78, risk: 'High', date: '2023-10-24' },
-        { id: 2, name: 'Indiranagar Housing Complex', type: 'Residential', score: 35, risk: 'Low', date: '2023-10-23' },
-        { id: 3, name: 'Bandra West Metro Station', type: 'Infrastructure', score: 85, risk: 'High', date: '2023-10-22' },
-        { id: 4, name: 'Salt IT Lake Park', type: 'Commercial', score: 30, risk: 'Low', date: '2023-10-21' },
-    ];
+    const recentProjects = (savedAnalyses.length
+        ? savedAnalyses.map(s => ({
+            id: s.id,
+            name: s.location,
+            type: 'Analysis',
+            score: s.score,
+            risk: s.riskLevel,
+            date: (s.date || '').slice(0, 10)
+        }))
+        : [
+            { id: 1, name: 'Connaught Place Redevelopment', type: 'Commercial', score: 78, risk: 'High', date: '2023-10-24' },
+            { id: 2, name: 'Indiranagar Housing Complex', type: 'Residential', score: 35, risk: 'Low', date: '2023-10-23' },
+            { id: 3, name: 'Bandra West Metro Station', type: 'Infrastructure', score: 85, risk: 'High', date: '2023-10-22' },
+            { id: 4, name: 'Salt IT Lake Park', type: 'Commercial', score: 30, risk: 'Low', date: '2023-10-21' },
+        ]);
 
     const getRiskBadge = (risk) => {
         const colors = {
