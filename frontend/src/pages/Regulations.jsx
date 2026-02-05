@@ -4,7 +4,7 @@ import { Newspaper, CloudRain, CloudSnow, CloudLightning, Wind, Ban, AlertTriang
 
 const SectionHeader = ({ icon: Icon, title, subtitle }) => (
     <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center ring-1 ring-white/60 shadow-sm">
             <Icon className="w-5 h-5 text-blue-600" />
         </div>
         <div>
@@ -15,7 +15,7 @@ const SectionHeader = ({ icon: Icon, title, subtitle }) => (
 );
 
 const ListItem = ({ title, url, meta }) => (
-    <a href={url} target="_blank" rel="noreferrer" className="block p-3 rounded-lg hover:bg-gray-50 transition border border-gray-100">
+    <a href={url} target="_blank" rel="noreferrer" className="block p-3 rounded-xl border border-white/60 bg-white/80 hover:bg-white transition shadow-sm">
         <p className="font-medium text-gray-800">{title}</p>
         {meta && <p className="text-xs text-gray-500 mt-1">{meta}</p>}
     </a>
@@ -102,7 +102,7 @@ const Regulations = () => {
 
             <div className="grid md:grid-cols-3 gap-6">
                 {/* Government Policy Updates */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                <div className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl border border-white/60 shadow-md hover:shadow-lg transition">
                     <SectionHeader icon={Newspaper} title="Government Policy Updates" subtitle="MoEFCC, CPCB, DPCC, CAQM" />
                     {policyNews.loading ? (
                         <div className="animate-pulse space-y-3">
@@ -131,7 +131,7 @@ const Regulations = () => {
                 </div>
 
                 {/* Weather Alerts */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                <div className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl border border-white/60 shadow-md hover:shadow-lg transition">
                     <SectionHeader icon={CloudRain} title="Weather Alerts" subtitle="High wind or rain that stops work" />
                     <div className="flex items-center gap-2 mb-4">
                         <MapPin className="w-4 h-4 text-gray-500" />
@@ -226,7 +226,7 @@ const Regulations = () => {
                 </div>
 
                 {/* Local Construction Bans (GRAP etc.) */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                <div className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl border border-white/60 shadow-md hover:shadow-lg transition">
                     <SectionHeader icon={Ban} title="Local Construction Bans" subtitle="E.g., GRAP in Delhi/NCR" />
                     <div className="flex items-center gap-2 mb-4">
                         <select
