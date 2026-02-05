@@ -33,41 +33,69 @@ const Chatbot = () => {
             setMessages(prev => [...prev, { type: 'bot', text: contextMessage }]);
         }
     }, [location.pathname, isOpen]);
+//added for chatbot
+    const handleSend = async (e) => {
+    e.preventDefault();
+    if (!input.trim()) return;
 
-    const handleSend = (e) => {
-        e.preventDefault();
-        if (!input.trim()) return;
+    const userMessage = input;
 
-        // Add user message
-        setMessages([...messages, { type: 'user', text: input }]);
-        
-        // Simulate bot response
-        setTimeout(() => {
-            let response = "I'm not sure about that. Try asking about 'risk levels', 'mitigation', or 'safety norms'.";
-            const lowerInput = input.toLowerCase();
+    // show user message immediately
+    setMessages(prev => [...prev, { type: 'user', text: userMessage }]);
+    setInput('');
+
+    try {
+        const res = await fetch("http://localhost:5000/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: userMessage,
+                context: location.pathname.replace("/", "")
+            })
+        });
+
+        const data = await res.json();
+
+        setMessages(prev => [...prev, { type: 'bot', text: data.reply }]);
+    } catch (err) {
+        setMessages(prev => [
+            ...prev,
+            { type: 'bot', text: "⚠️ AI server not reachable" }
+        ]);
+    }
+};
+
+       
+      //commented for removing hard code
+      //   // // Simulate bot response
+        // setTimeout(() => {
+        //     let response = "I'm not sure about that. Try asking about 'risk levels', 'mitigation', or 'safety norms'.";
+        //     const lowerInput = input.toLowerCase();
             
-            // Context-aware responses
-            if (location.pathname === '/analyze' && (lowerInput.includes('soil') || lowerInput.includes('drainage'))) {
-                response = "Soil type and drainage significantly affect the structural stability and environmental impact. Sandy soil and poor drainage increase the risk score.";
-            }
-            // General responses
-            else if (lowerInput.includes('high risk')) {
-                response = "A 'High Risk' classification means the construction project significantly exceeds environmental thresholds (AQI, Noise) or poses severe safety risks. Mandatory Environmental Impact Assessment (EIA) is required.";
-            } else if (lowerInput.includes('mitigation') || lowerInput.includes('reduce')) {
-                response = "Common mitigation strategies include: installing anti-smog guns, scheduling high-noise activities for daytime only, creating buffer zones, and deploying traffic marshals.";
-            } else if (lowerInput.includes('aqi') || lowerInput.includes('air')) {
-                response = "We monitor Air Quality Index (AQI) in real-time. Construction is often restricted when AQI crosses 300 (Very Poor) to prevent worsening public health.";
-            } else if (lowerInput.includes('hello') || lowerInput.includes('hi')) {
-                response = "Hi there! How can I assist you with construction impact analysis today?";
-            } else if (lowerInput.includes('score')) {
-                response = "The Impact Score (0-100) is calculated based on AQI, Noise Levels, Traffic Density, Safety Risks, and Construction Parameters. Higher score = Higher Impact.";
-            }
+        //     // Context-aware responses
+        //     if (location.pathname === '/analyze' && (lowerInput.includes('soil') || lowerInput.includes('drainage'))) {
+        //         response = "Soil type and drainage significantly affect the structural stability and environmental impact. Sandy soil and poor drainage increase the risk score.";
+        //     }
+        //     // General responses
+        //     else if (lowerInput.includes('high risk')) {
+        //         response = "A 'High Risk' classification means the construction project significantly exceeds environmental thresholds (AQI, Noise) or poses severe safety risks. Mandatory Environmental Impact Assessment (EIA) is required.";
+        //     } else if (lowerInput.includes('mitigation') || lowerInput.includes('reduce')) {
+        //         response = "Common mitigation strategies include: installing anti-smog guns, scheduling high-noise activities for daytime only, creating buffer zones, and deploying traffic marshals.";
+        //     } else if (lowerInput.includes('aqi') || lowerInput.includes('air')) {
+        //         response = "We monitor Air Quality Index (AQI) in real-time. Construction is often restricted when AQI crosses 300 (Very Poor) to prevent worsening public health.";
+        //     } else if (lowerInput.includes('hello') || lowerInput.includes('hi')) {
+        //         response = "Hi there! How can I assist you with construction impact analysis today?";
+        //     } else if (lowerInput.includes('score')) {
+        //         response = "The Impact Score (0-100) is calculated based on AQI, Noise Levels, Traffic Density, Safety Risks, and Construction Parameters. Higher score = Higher Impact.";
+        //     }
 
-            setMessages(prev => [...prev, { type: 'bot', text: response }]);
-        }, 1000);
+        //     setMessages(prev => [...prev, { type: 'bot', text: response }]);
+        // }, 1000);
 
-        setInput('');
-    };
+        
+    
 
     return (
         <>

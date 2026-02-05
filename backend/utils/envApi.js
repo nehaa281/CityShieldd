@@ -34,4 +34,35 @@ const getRealEnvData = async (lat, lng) => {
     return realEnvData;
 };
 
-module.exports = { getRealEnvData };
+/**
+ * Ask Gemini AI (CityShield Chatbot)
+ */
+const askGemini = async (prompt) => {
+    try {
+        const response = await axios.post(
+           "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+
+            {
+                contents: [
+                    {
+                        parts: [{ text: prompt }]
+                    }
+                ]
+            }
+        );
+
+        return (
+            response.data.candidates?.[0]?.content?.parts?.[0]?.text ||
+            "No response generated."
+        );
+    } catch (error) {
+        console.error("Gemini API error:", error.message);
+        return "AI service is currently unavailable.";
+    }
+};
+
+module.exports = {
+
+    askGemini, //update for chatbot
+    getRealEnvData 
+};
