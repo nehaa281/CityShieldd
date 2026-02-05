@@ -15,11 +15,11 @@ const Sidebar = () => {
     ];
 
     return (
-        <div className="w-64 h-screen bg-white border-r border-gray-200 flex flex-col fixed left-0 top-0 z-50">
+        <div className="w-64 h-screen bg-white/80 backdrop-blur-md border-r border-white/50 shadow-lg flex flex-col fixed left-0 top-0 z-50">
             <div className="p-6 border-b border-gray-100">
-                <div className="flex items-center gap-2 text-blue-600">
+                <div className="flex items-center gap-2 text-blue-700">
                     <Shield className="w-8 h-8" />
-                    <span className="text-xl font-bold text-gray-800">CityShield</span>
+                    <span className="text-xl font-bold bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">CityShield</span>
                 </div>
                 <p className="text-xs text-gray-500 mt-1">Impact Analysis System</p>
             </div>
@@ -30,10 +30,10 @@ const Sidebar = () => {
                         key={item.path}
                         to={item.path}
                         className={({ isActive }) =>
-                            `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                            `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${
                                 isActive
-                                    ? 'bg-blue-50 text-blue-600'
-                                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                                    ? 'bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 shadow-sm'
+                                    : 'text-gray-700 hover:bg-white/70 hover:text-gray-900'
                             }`
                         }
                     >
@@ -44,7 +44,7 @@ const Sidebar = () => {
             </nav>
 
             <div className="p-4 border-t border-gray-100">
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-xl border border-white/60">
                     <h4 className="text-sm font-semibold text-blue-800">Need Help?</h4>
                     <p className="text-xs text-blue-600 mt-1">Check the regulations page or ask our AI assistant.</p>
                 </div>

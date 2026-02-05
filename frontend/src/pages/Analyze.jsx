@@ -118,7 +118,7 @@ const Analyze = () => {
     };
 
     try {
-      const res = await axios.post('http://localhost:5000/api/analyze', payload, { timeout: 15000 });
+      const res = await axios.post('http://localhost:5001/api/analyze', payload, { timeout: 15000 });
       setAnalysisResult(res.data);
       setShowResultsOverlay(true);
 
@@ -228,7 +228,7 @@ const Analyze = () => {
 
   // ─── RENDER ──────────────────────────────────────────────────────────────────
   return (
-    <div className="h-full flex flex-col lg:flex-row gap-6 p-4 lg:p-6 bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden">
+    <div className="h-full flex flex-col lg:flex-row gap-6 p-4 lg:p-6 bg-gray-50 overflow-hidden">
       {/* LEFT: FORM + RESULTS */}
       <div className="w-full lg:w-5/12 flex flex-col gap-6 overflow-y-auto pr-0 lg:pr-4 custom-scrollbar">
         {/* FORM CARD */}
