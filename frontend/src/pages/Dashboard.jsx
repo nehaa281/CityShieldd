@@ -3,32 +3,52 @@ import { AlertTriangle, TrendingUp, Activity, Calendar, ExternalLink, Map as Map
 import { Link } from 'react-router-dom';
 
 const Dashboard = () => {
+    const savedAnalyses = JSON.parse(localStorage.getItem('savedAnalyses') || '[]')
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
     // Mock Data for Dashboard
     const stats = [
-        { label: 'Total Sites Analyzed', value: '124', icon: <Activity className="text-blue-700" />, color: 'from-blue-50 to-indigo-50' },
-        { label: 'High Risk Alerts', value: '18', icon: <AlertTriangle className="text-red-700" />, color: 'from-rose-50 to-red-50' },
-        { label: 'Avg Impact Score', value: '42', icon: <TrendingUp className="text-green-700" />, color: 'from-emerald-50 to-green-50' },
-        { label: 'Pending Approvals', value: '7', icon: <Calendar className="text-orange-700" />, color: 'from-amber-50 to-orange-50' },
+        { label: 'Total Sites Analyzed', value: String(savedAnalyses.length || 124), icon: <Activity className="text-blue-600" />, color: 'bg-blue-50' },
+        { label: 'High Risk Alerts', value: '18', icon: <AlertTriangle className="text-red-600" />, color: 'bg-red-50' },
+        { label: 'Avg Impact Score', value: '42', icon: <TrendingUp className="text-green-600" />, color: 'bg-green-50' },
+        { label: 'Pending Approvals', value: '7', icon: <Calendar className="text-orange-600" />, color: 'bg-orange-50' },
     ];
 
-    const recentProjects = [
-        { id: 1, name: 'Connaught Place Redevelopment', type: 'Commercial', score: 78, risk: 'High', date: '2023-10-24' },
-        { id: 2, name: 'Indiranagar Housing Complex', type: 'Residential', score: 35, risk: 'Low', date: '2023-10-23' },
-        { id: 3, name: 'Bandra West Metro Station', type: 'Infrastructure', score: 85, risk: 'High', date: '2023-10-22' },
-        { id: 4, name: 'Salt IT Lake Park', type: 'Commercial', score: 30, risk: 'Low', date: '2023-10-21' },
-    ];
+    const recentProjects = (savedAnalyses.length
+        ? savedAnalyses.map(s => ({
+            id: s.id,
+            name: s.location,
+            type: 'Analysis',
+            score: s.score,
+            risk: s.riskLevel,
+            date: (s.date || '').slice(0, 10)
+        }))
+        : [
+            { id: 1, name: 'Connaught Place Redevelopment', type: 'Commercial', score: 78, risk: 'High', date: '2023-10-24' },
+            { id: 2, name: 'Indiranagar Housing Complex', type: 'Residential', score: 35, risk: 'Low', date: '2023-10-23' },
+            { id: 3, name: 'Bandra West Metro Station', type: 'Infrastructure', score: 85, risk: 'High', date: '2023-10-22' },
+            { id: 4, name: 'Salt IT Lake Park', type: 'Commercial', score: 30, risk: 'Low', date: '2023-10-21' },
+        ]);
 
     const getRiskBadge = (risk) => {
         const colors = {
+            'Very High': 'bg-red-700 text-white border-red-700',
             High: 'bg-red-100 text-red-700 border-red-200',
             Medium: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-            Low: 'bg-green-100 text-green-700 border-green-200'
+            Low: 'bg-green-100 text-green-700 border-green-200',
+            'Very Low': 'bg-green-700 text-white border-green-700'
         };
-        return <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${colors[risk]}`}>{risk}</span>;
+        const cls = colors[risk] || 'bg-gray-100 text-gray-700 border-gray-200';
+        return <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${cls}`}>{risk}</span>;
     };
 
     return (
-        <div className="max-w-7xl mx-auto space-y-8">
+        <div className="relative">
+            <div className="pointer-events-none absolute inset-0 -z-0">
+                <div className="absolute top-[-8rem] right-[-8rem] w-[30rem] h-[30rem] bg-amber-300/25 rounded-full blur-3xl"></div>
+                <div className="absolute bottom-[-10rem] left-[-6rem] w-[28rem] h-[28rem] bg-fuchsia-300/20 rounded-full blur-3xl"></div>
+                <div className="absolute top-[20%] left-[40%] w-[20rem] h-[20rem] bg-teal-300/20 rounded-full blur-3xl"></div>
+            </div>
+        <div className="relative z-10 max-w-7xl mx-auto space-y-8">
             <div className="flex justify-between items-end">
                 <div>
                     <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-900 to-indigo-700 bg-clip-text text-transparent">City Planning Dashboard</h1>
@@ -148,7 +168,18 @@ const Dashboard = () => {
                                             <div className="flex items-center gap-2">
                                                 <span className="font-mono font-bold text-gray-900">{project.score}</span>
                                                 <div className="w-16 bg-gradient-to-r from-gray-100 to-gray-200 h-1.5 rounded-full overflow-hidden">
-                                                    <div className={`h-full ${project.risk === 'High' ? 'bg-gradient-to-r from-rose-600 to-red-600' : project.risk === 'Medium' ? 'bg-gradient-to-r from-amber-500 to-yellow-600' : 'bg-gradient-to-r from-emerald-600 to-green-600'}`} style={{ width: `${project.score}%` }}></div>
+                                                    <div
+                                                        className={`h-full ${
+                                                            project.risk === 'Very High' || project.risk === 'High'
+                                                                ? 'bg-gradient-to-r from-rose-700 to-red-700'
+                                                                : project.risk === 'Medium'
+                                                                ? 'bg-gradient-to-r from-amber-500 to-yellow-600'
+                                                                : project.risk === 'Low'
+                                                                ? 'bg-gradient-to-r from-emerald-600 to-green-600'
+                                                                : 'bg-gradient-to-r from-gray-400 to-gray-500'
+                                                        }`}
+                                                        style={{ width: `${project.score}%` }}
+                                                    ></div>
                                                 </div>
                                             </div>
                                         </td>
@@ -161,6 +192,7 @@ const Dashboard = () => {
                     </div>
                 </div>
             </div>
+        </div>
         </div>
     );
 };

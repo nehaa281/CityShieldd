@@ -1,93 +1,148 @@
+// backend/utils/scoring.js
+
 const calculateImpact = (envData, projectDetails) => {
-    // Weights for different factors
-    const WEIGHTS = {
-        aqi: 0.2, // Reduced to make room for construction params
-        noise: 0.15,
-        traffic: 0.15,
-        safety: 0.15,
-        construction: 0.35 // New combined weight for construction parameters
+    console.group('🏗️  CityShield Full Impact Calculation');
+    const mitigationMeasures = projectDetails.mitigationMeasures || [];
+const nearSensitiveArea = projectDetails.nearSensitiveArea || [];
+    // ─── CONFIG ────────────────────────────────────────────────────────────────
+    const PROJECT_TYPES = {
+        Residential: { multiplier: 1.0, expectedMax: 12 },
+        Commercial: { multiplier: 1.8, expectedMax: 20 },
+        Industrial: { multiplier: 3.0, expectedMax: 36 },
+        Infrastructure: { multiplier: 2.5, expectedMax: 24 },
     };
 
-    // Normalize inputs to 0-100 scale where 100 is WORST impact
-    
-    // 1. Air Quality Impact
-    let aqiScore = Math.min(100, (envData.aqi / 300) * 100); 
+    const proj = PROJECT_TYPES[projectDetails.projectType] || { multiplier: 1.5, expectedMax: 18 };
+    const projMul = proj.multiplier;
+    const expectedMax = proj.expectedMax;
 
-    // 2. Noise Pollution Impact
-    let noiseScore = Math.min(100, (envData.noiseLevel / 100) * 100);
+    const duration = Number(projectDetails.duration) || 12;
+    const area = Number(projectDetails.area) || 10000;
 
-    // 3. Traffic Disruption
-    let trafficScore = envData.trafficDensity;
+    // Duration multiplier (exact same as Python)
+    let durMul = 1.0;
+    if (duration > expectedMax) {
+        const over = ((duration - expectedMax) / expectedMax) * 100;
+        durMul = over <= 30 ? 1.2 : over <= 50 ? 1.5 : 2.0;
+    }
 
-    // 4. Safety Risks
-    let safetyScore = envData.nearbySchoolsHospitals ? 80 : 20;
+    // Timing & Season multipliers (your TIMING_IMPACT & SEASON_IMPACT)
+    const timingImpact = {
+        day: { traffic: 1.8, noise: 1.0, air: 1.2 },
+        night: { traffic: 0.6, noise: 2.5, air: 0.8 },
+        mixed: { traffic: 1.3, noise: 1.8, air: 1.5 },
+    }[projectDetails.timing || 'day'];
 
-    // 5. Construction Parameters Scoring (New)
-    let constructionScore = 50; // Base score
+    const seasonImpact = {
+        summer: { air: 10, dust: 15, traffic: 0 },
+        monsoon: { air: -5, dust: -10, traffic: 20 },
+        winter: { air: 15, dust: 5, traffic: 0 },
+    }[projectDetails.season || 'summer'];
 
-    // Soil Type Impact
-    if (projectDetails.soilType === 'Sandy') constructionScore += 20;
-    else if (projectDetails.soilType === 'Clay') constructionScore += 10;
-    // Rocky is neutral/good (0)
+    const popMul = { low: 1.0, medium: 1.3, high: 1.6 }[projectDetails.populationDensity || 'medium'];
 
-    // Elevation/Slope Impact
-    if (projectDetails.elevation === 'Steep') constructionScore += 25;
-    else if (projectDetails.elevation === 'Moderate') constructionScore += 10;
-    // Flat is good (0)
+    // ─── ENVIRONMENTAL ─────────────────────────────────────────────────────────
+    const aqi = envData.aqi ?? 120;
+    const noise = envData.noiseLevel ?? 68;
 
-    // Drainage Impact
-    if (projectDetails.drainage === 'Poor') constructionScore += 20;
-    else if (projectDetails.drainage === 'Moderate') constructionScore += 5;
-    // Good is good (0)
+    // AQI & Noise multipliers (exact same ranges)
+    const aqiMul = aqi <= 50 ? 1.0 : aqi <= 100 ? 1.3 : aqi <= 200 ? 1.6 : aqi <= 300 ? 2.0 : 2.5;
+    const noiseMul = noise <= 50 ? 1.0 : noise <= 70 ? 1.2 : noise <= 85 ? 1.5 : 2.0;
 
-    // Material Impact (Eco-friendly reduces impact)
-    if (projectDetails.material === 'High Carbon') constructionScore += 15;
-    else if (projectDetails.material === 'Eco-friendly') constructionScore -= 15;
+    // ─── EQUIPMENT IMPACT (your calculate_equipment_impact) ─────────────────────
+    let equipNoise = 0, equipAir = 0, equipDust = 0;
+    const pollutionLevels = { low: 10, medium: 20, high: 35, very_high: 50 };
 
-    constructionScore = Math.min(100, Math.max(0, constructionScore));
+    (projectDetails.equipment || []).forEach(e => {
+        const db = e.specs?.noise || 70;
+        equipNoise += db >= 95 ? 40 : db >= 85 ? 30 : db >= 75 ? 20 : 10;
+        equipAir += pollutionLevels[e.specs?.airPollution || 'medium'];
+        equipDust += pollutionLevels[e.specs?.dust || 'medium'];
+    });
 
-    // Adjust based on project size
-    const sizeMultiplier = projectDetails.projectSize === 'Large' ? 1.2 : (projectDetails.projectSize === 'Medium' ? 1.1 : 1.0);
+    // ─── INDIVIDUAL SCORES (your exact methods, adapted) ────────────────────────
+    // Air Quality
+    let airScore = (20 + equipAir + equipDust) * projMul * aqiMul * durMul * timingImpact.air;
+    airScore += seasonImpact.air + seasonImpact.dust;
+    // Mitigation reduction (your sum logic)
+    // Mitigation reduction (only applies to air score in your original logic)
+    const mitigationReduction = (projectDetails.mitigationMeasures || []).reduce((sum, m) => {
+        if (m === 'dust-suppression') return sum + 15;
+        if (m === 'water-sprinklers') return sum + 12;
+        if (m === 'covered-storage') return sum + 8;
+        if (['low-emission-vehicles', 'green-practices'].includes(m)) return sum + 10;
+        return sum;
+    }, 0);
 
-    // Calculate weighted average
-    let rawScore = (
-        (aqiScore * WEIGHTS.aqi) +
-        (noiseScore * WEIGHTS.noise) +
-        (trafficScore * WEIGHTS.traffic) +
-        (safetyScore * WEIGHTS.safety) +
-        (constructionScore * WEIGHTS.construction)
-    ) * sizeMultiplier;
+    airScore = Math.max(0, Math.min(100, airScore - mitigationReduction));
 
-    // Cap at 100
-    const impactScore = Math.min(100, Math.round(rawScore));
+    // Noise
+    let noiseScore = (15 + equipNoise) * projMul * noiseMul * durMul * timingImpact.noise;
+    if (nearSensitiveArea.includes('school')) noiseScore += 30;
+    noiseScore = Math.max(0, Math.min(100, noiseScore));
 
-    // Categorize Risk
-    let riskCategory = 'Low';
-    if (impactScore > 70) riskCategory = 'High';
-    else if (impactScore > 40) riskCategory = 'Medium';
+    // Traffic
+    let trafficScore = (25 + (area > 10000 ? 15 : area > 5000 ? 10 : 0)) * projMul * durMul * timingImpact.traffic * popMul;
+    trafficScore += seasonImpact.traffic || 0;
+    trafficScore = Math.max(0, Math.min(100, trafficScore));
 
-    // Generate Mitigation Measures
+    // Community Wellbeing / Safety
+    let communityScore = 20 * projMul * durMul * popMul;
+    communityScore = Math.max(0, Math.min(100, communityScore));
+
+    // ─── DYNAMIC WEIGHTS ───────────────────────────────────────────────────────
+    let weights = { air: 0.30, noise: 0.30, traffic: 0.25, community: 0.15 };
+    if (aqi > 200 || projectDetails.season === 'winter') {
+        weights = { air: 0.40, noise: 0.25, traffic: 0.20, community: 0.15 };
+    }
+    if (projectDetails.timing === 'night' && nearSensitiveArea.some(a => ['hospital', 'school'].includes(a))) {
+        weights = { air: 0.25, noise: 0.40, traffic: 0.20, community: 0.15 };
+    }
+
+    // ─── FINAL SCORE & CATEGORY ────────────────────────────────────────────────
+    const overallScore = Math.round(
+        airScore * weights.air +
+        noiseScore * weights.noise +
+        trafficScore * weights.traffic +
+        communityScore * weights.community
+    );
+
+    const riskLevel =
+        overallScore < 30 ? 'Low' :
+            overallScore < 60 ? 'Medium' :
+                overallScore < 80 ? 'High' : 'Very High';
+
+    // ─── MITIGATIONS (your style + extras from form) ────────────────────────────
     const mitigations = [];
-    if (aqiScore > 50) mitigations.push("Install anti-smog guns and dust barriers.");
-    if (noiseScore > 60) mitigations.push("Restrict high-noise activities to daytime hours.");
-    if (trafficScore > 60) mitigations.push("Deploy traffic marshals and schedule deliveries for off-peak hours.");
-    if (envData.nearbySchoolsHospitals) mitigations.push("Create a safety buffer zone and install noise barriers near sensitive areas.");
-    if (projectDetails.soilType === 'Sandy') mitigations.push("Implement soil stabilization techniques and deep piling.");
-    if (projectDetails.elevation === 'Steep') mitigations.push("Use retaining walls and erosion control blankets.");
-    if (projectDetails.drainage === 'Poor') mitigations.push("Install advanced dewatering systems and stormwater management.");
-    if (riskCategory === 'High') mitigations.push("Mandatory Environmental Impact Assessment (EIA) review required.");
+    if (airScore > 50) mitigations.push("Install dust suppression systems and increase water sprinkling frequency.");
+    if (noiseScore > 60) mitigations.push("Erect 3–5m acoustic barriers and restrict high-noise activities at night.");
+    if (trafficScore > 60) mitigations.push("Schedule heavy vehicle movements during off-peak hours and deploy traffic marshals.");
+    if (nearSensitiveArea.length > 0) mitigations.push("Establish safety buffer zones around sensitive receptors.");
+    if (projectDetails.soilType === 'Sandy' || projectDetails.elevation === 'Steep') mitigations.push("Implement soil stabilization and slope protection measures.");
+    if (projectDetails.drainage === 'Poor') mitigations.push("Install advanced dewatering and stormwater management systems.");
 
+    // ─── LOGGING ────────────────────────────────────────────────────────────────
+    console.log('Project:', { type: projectDetails.projectType, mul: projMul });
+    console.log('Env:', { aqi, noise, duration, area });
+    console.log('Multipliers:', { projMul, durMul, aqiMul, noiseMul, popMul });
+    console.log('Scores:', { air: airScore, noise: noiseScore, traffic: trafficScore, community: communityScore });
+    console.log('Weights:', weights);
+    console.log('Final:', { overallScore, riskLevel });
+    console.log('Mitigations:', mitigations);
+    console.groupEnd();
+
+    // ─── RETURN FORMAT FRONTEND EXPECTS ─────────────────────────────────────────
     return {
-        score: impactScore,
-        riskLevel: riskCategory,
+        score: Math.min(100, overallScore),
+        riskLevel,
         breakdown: {
-            airQuality: Math.round(aqiScore),
-            noise: Math.round(noiseScore),
-            traffic: Math.round(trafficScore),
-            safety: Math.round(safetyScore),
-            construction: Math.round(constructionScore)
+            airQuality: airScore,
+            noise: noiseScore,
+            traffic: trafficScore,
+            safety: communityScore,
+            construction: Math.round((airScore + noiseScore + equipNoise) / 3),
         },
-        mitigations
+        mitigations,
     };
 };
 
