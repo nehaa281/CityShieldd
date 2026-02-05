@@ -20,7 +20,7 @@ router.post('/', async (req, res) => {
             const geoRes = await axios.get(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}&format=json&limit=1`, {
                 headers: { 'User-Agent': 'CityShield-Hackathon-Project' }
             });
-            
+
             if (geoRes.data && geoRes.data.length > 0) {
                 coordinates = {
                     lat: parseFloat(geoRes.data[0].lat),
@@ -31,34 +31,44 @@ router.post('/', async (req, res) => {
             console.warn('Geocoding failed, using default:', geoError.message);
         }
 
-        // 1. Get Base Mock Data (for Noise, Traffic, Safety - hard to get from free public APIs)
-        const baseData = await getMockData(location);
+        // In router.post('/' ...)
 
-        // 2. Fetch Real AQI & Weather from separate utility
-        const realEnvData = await getRealEnvData(coordinates.lat, coordinates.lng);
+        const baseData = {}; // no mock needed anymore
 
-        // Merge Real Data over Mock Data
-        const environmentalData = {
-            ...baseData,
-            ...realEnvData,
-            isRealData: Object.keys(realEnvData).length > 0
-        };
+        // Keep realEnvData if your envApi is working
+        const realEnvData = await getRealEnvData(coordinates.lat, coordinates.lng).catch(() => ({}));
 
-        const result = calculateImpact(environmentalData, {  
-            projectType, 
-            projectSize,
-            soilType,
-            elevation,
-            drainage,
-            material 
-        });
+        const result = calculateImpact(
+            {
+                aqi: realEnvData?.aqi || 120,
+                noiseLevel: realEnvData?.noiseLevel || 68,
+                trafficDensity: realEnvData?.trafficDensity || 50,
+            },
+            {
+                projectType,
+                projectSize,
+                duration: req.body.duration,
+                area: req.body.area,
+                timing: req.body.timing,
+                season: req.body.season,
+                populationDensity: req.body.populationDensity,
+                nearSensitiveArea: req.body.nearSensitiveArea || [],
+                mitigationMeasures: req.body.mitigationMeasures || [],
+                equipment: req.body.equipment || [],
+                soilType: req.body.soilType,     // keep old ones too
+                elevation: req.body.elevation,
+                drainage: req.body.drainage,
+                material: req.body.material,
+            }
+        );
 
+        // Rest stays same
         res.json({
             success: true,
-            location: location,
-            coordinates: coordinates,
+            location,
+            coordinates,
             inputDetails: { projectType, projectSize, soilType, elevation, drainage, material },
-            environmentalData,
+            environmentalData: { ...realEnvData },
             ...result
         });
     } catch (error) {
