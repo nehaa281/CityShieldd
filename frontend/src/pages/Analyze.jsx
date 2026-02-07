@@ -899,8 +899,10 @@ const Analyze = () => {
                   <div className="text-sm text-gray-500">Equipment Selected</div>
                   <div className="text-base font-semibold text-gray-900">{selectedEquipment.length || 0}</div>
                 </div>
-                {/* ─── CARBON READINESS SECTION ──────────────────────────────────────── */}
-                <div className="mt-8 pt-8 border-t border-gray-200">
+              </div>
+
+              {/* ─── CARBON READINESS SECTION ──────────────────────────────────────── */}
+              <div className="mt-8 pt-8 border-t border-gray-200">
                   <h3 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-3">
                     <Zap className="w-7 h-7 text-emerald-600" /> Carbon Readiness Score
                   </h3>
@@ -930,7 +932,7 @@ const Analyze = () => {
                     for carbon-intensive choices (industrial type, night work, many heavy machines).
                   </p>
                 </div>
-              </div>
+
               {analysisResult?.mitigations?.length > 0 && (
                 <div>
                   <h3 className="text-xl font-bold text-gray-900 mb-3">Recommended Actions</h3>
