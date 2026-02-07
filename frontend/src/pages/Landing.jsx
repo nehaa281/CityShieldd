@@ -35,8 +35,8 @@ const Landing = () => {
             {/* Stats / Color Legend Preview */}
             <div className="bg-white rounded-3xl p-8 shadow-2xl shadow-gray-100 border border-gray-100 mb-20 grid md:grid-cols-4 gap-8">
                 <div className="text-center">
-                    <p className="text-4xl font-black text-blue-600">100%</p>
-                    <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">Data Driven</p>
+                    <p className="text-4xl font-black text-blue-600">Predictive</p>
+                    <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">Analysis</p>
                 </div>
                 <div className="flex flex-col items-center justify-center gap-2 border-l border-gray-100">
                     <div className="flex gap-2">
@@ -51,8 +51,8 @@ const Landing = () => {
                     <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">AI Support</p>
                 </div>
                 <div className="text-center border-l border-gray-100">
-                    <p className="text-4xl font-black text-indigo-600">Open</p>
-                    <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">StreetMap API</p>
+                    <p className="text-4xl font-black text-indigo-600">Sustainable</p>
+                    <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">Solutions</p>
                 </div>
             </div>
 
