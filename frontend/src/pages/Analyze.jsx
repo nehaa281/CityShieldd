@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { 
-  Shield, Wind, Volume2, Car, HardHat, AlertTriangle, CheckCircle, Hammer, 
+import {
+  Shield, Wind, Volume2, Car, HardHat, AlertTriangle, CheckCircle, Hammer,
   Plus, X, Clock, Calendar, Users, MapPin, Layers, Zap, AlertCircle, Download, Save
 } from 'lucide-react';
 import ImpactMap from '../components/ImpactMap';
@@ -152,9 +152,9 @@ const Analyze = () => {
       setLoading(false);
     }
   };
-  
+
   const closeOverlay = () => setShowResultsOverlay(false);
-  
+
   const saveResults = () => {
     if (!analysisResult) return;
     const saved = JSON.parse(localStorage.getItem('savedAnalyses') || '[]');
@@ -169,40 +169,232 @@ const Analyze = () => {
     localStorage.setItem('savedAnalyses', JSON.stringify(saved));
     alert("Analysis saved! You can view it in Dashboard or Reports.");
   };
-  
+
   const downloadResults = () => {
-    const doc = new jsPDF();
-    const location = (analysisResult?.location) || locationInput || 'N/A';
-    doc.setFontSize(18);
-    doc.text('Impact Analysis Result', 14, 20);
-    doc.setFontSize(12);
-    doc.text(`Location: ${location}`, 14, 30);
-    doc.text(`Score: ${analysisResult?.score ?? '—'}/100`, 14, 38);
-    doc.text(`Risk: ${analysisResult?.riskLevel ?? '—'}`, 14, 46);
-    const tableData = [
-      ['Air Quality', String(analysisResult?.breakdown?.airQuality ?? '—')],
-      ['Noise', String(analysisResult?.breakdown?.noise ?? '—')],
-      ['Traffic', String(analysisResult?.breakdown?.traffic ?? '—')],
-      ['Safety', String(analysisResult?.breakdown?.safety ?? '—')],
-      ['Construction', String(analysisResult?.breakdown?.construction ?? '—')],
-    ];
-    autoTable(doc, {
-      head: [['Metric', 'Value']],
-      body: tableData,
-      startY: 54
-    });
-    let y = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 10 : 64;
-    doc.setFontSize(14);
-    doc.text('Recommended Actions', 14, y);
-    y += 8;
-    doc.setFontSize(12);
-    (analysisResult?.mitigations || []).forEach((m) => {
-      doc.text(`• ${m}`, 18, y);
-      y += 6;
-    });
-    doc.save(`CityShield-Analysis-${new Date().toISOString().slice(0,10)}.pdf`);
+  if (!analysisResult) return;
+
+  const doc = new jsPDF();
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 20;
+  let y = 30;
+  let pageNum = 1;
+
+  const ensureSpace = (space = 20) => {
+    if (y + space > pageHeight - 20) {
+      addFooter(pageNum);
+      doc.addPage();
+      pageNum++;
+      addHeader();
+      y = 35;
+    }
   };
-  
+
+  // ─── Header ─────────────────────────────────────────────
+  const addHeader = () => {
+    doc.setFontSize(18);
+    doc.setTextColor(0, 102, 204);
+    doc.setFont("helvetica", "bold");
+    doc.text("CityShield – Construction Impact Analyzer", pageWidth / 2, 15, { align: "center" });
+
+    doc.setFontSize(11);
+    doc.setTextColor(80);
+    doc.setFont("helvetica", "normal");
+    doc.text(
+      "Environmental & Carbon Readiness Assessment Report",
+      pageWidth / 2,
+      22,
+      { align: "center" }
+    );
+
+    doc.setDrawColor(180);
+    doc.line(margin, 26, pageWidth - margin, 26);
+  };
+
+  // ─── Footer ─────────────────────────────────────────────
+  const addFooter = (num) => {
+    doc.setFontSize(9);
+    doc.setTextColor(120);
+    doc.text(`Page ${num}`, margin, pageHeight - 10);
+    doc.text(
+      "Confidential – For Planning & Readiness Assessment Only",
+      pageWidth - margin,
+      pageHeight - 10,
+      { align: "right" }
+    );
+  };
+
+  addHeader();
+
+  // ─── 1. Project Metadata ────────────────────────────────
+  ensureSpace(60);
+  doc.setFontSize(14).setFont("helvetica", "bold").setTextColor(0);
+  doc.text("1. Project Assessment Details", margin, y);
+  y += 10;
+
+  doc.setFontSize(11).setFont("helvetica", "normal");
+
+  const reportId = `CS-${Date.now().toString(36).slice(-8).toUpperCase()}-${Math.floor(Math.random() * 1000)
+    .toString()
+    .padStart(3, "0")}`;
+
+  [
+    ["Report ID", reportId],
+    ["Assessment Date", new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })],
+    ["Project Location", analysisResult.location || locationInput || "Not specified"],
+    ["Coordinates", analysisResult.coordinates ? `${analysisResult.coordinates.lat.toFixed(5)}, ${analysisResult.coordinates.lng.toFixed(5)}` : "N/A"],
+    ["Project Type", projectType || "N/A"],
+    ["Project Scale", projectSize || "N/A"],
+  ].forEach(([k, v]) => {
+    doc.text(`${k}:`, margin + 5, y);
+    doc.text(v, margin + 65, y);
+    y += 7;
+  });
+
+  y += 8;
+
+  // ─── 2. Executive Summary ───────────────────────────────
+  ensureSpace(60);
+  doc.setFontSize(14).setFont("helvetica", "bold");
+  doc.text("2. Executive Summary", margin, y);
+  y += 10;
+
+  doc.setFontSize(11).setFont("helvetica", "normal");
+
+  const crs = analysisResult.carbonReadiness?.carbonReadinessScore ?? "—";
+  const summary = [
+    `This report evaluates the environmental impact and carbon readiness of the proposed ${projectType?.toLowerCase()} project at ${analysisResult.location || locationInput}.`,
+    "",
+    `Environmental Risk Score: ${analysisResult.score}/100 (${analysisResult.riskLevel})`,
+    `Carbon Readiness Score: ${crs}/100 (${analysisResult.carbonReadiness?.carbonReadinessLevel || "—"})`,
+    "",
+    crs >= 60
+      ? "The project shows reasonable alignment with low-carbon construction practices. Further mitigation can strengthen eligibility for sustainability incentives."
+      : "The project currently demonstrates limited carbon readiness. Targeted mitigation measures are strongly recommended before pursuing sustainability benefits."
+  ];
+
+  summary.forEach(t => {
+    ensureSpace(12);
+    doc.text(t, margin + 5, y, { maxWidth: pageWidth - margin * 2, lineHeightFactor: 1.4 });
+    y += t ? 7 : 4;
+  });
+
+  y += 8;
+
+  // ─── 3. Project Inputs ─────────────────────────────────
+  ensureSpace(70);
+  doc.setFontSize(13).setFont("helvetica", "bold");
+  doc.text("3. Project Inputs & Assumptions", margin, y);
+  y += 8;
+
+  autoTable(doc, {
+    startY: y,
+    head: [["Parameter", "Value"]],
+    body: [
+      ["Duration", durationMonths ? `${durationMonths} months` : "Not specified"],
+      ["Area", areaSqm ? `${areaSqm} sq m` : "Not specified"],
+      ["Work Timing", timing || "—"],
+      ["Season", season || "—"],
+      ["Population Density", populationDensity || "—"],
+      ["Nearby Sensitive Areas", nearSensitiveArea.length ? nearSensitiveArea.join(", ") : "None"],
+      ["Equipment Count", selectedEquipment.length],
+      ["Mitigation Measures Applied", mitigationMeasures.length],
+    ],
+    theme: "grid",
+    margin: { left: margin, right: margin },
+    styles: { fontSize: 10 },
+    headStyles: { fillColor: [220, 230, 241] },
+  });
+
+  y = doc.lastAutoTable.finalY + 12;
+
+  // ─── 4. Environmental Impact Breakdown ─────────────────
+  ensureSpace(70);
+  doc.setFontSize(13).setFont("helvetica", "bold");
+  doc.text("4. Environmental Impact Breakdown", margin, y);
+  y += 8;
+
+  autoTable(doc, {
+    startY: y,
+    head: [["Category", "Score (/100)", "Interpretation"]],
+    body: [
+      ["Air Quality", analysisResult.breakdown.airQuality, "Lower is better"],
+      ["Noise", analysisResult.breakdown.noise, "Lower is better"],
+      ["Traffic", analysisResult.breakdown.traffic, "Lower is better"],
+      ["Safety", analysisResult.breakdown.safety, "Higher is better"],
+      ["Construction", analysisResult.breakdown.construction, "Higher is better"],
+    ],
+    theme: "striped",
+    margin: { left: margin, right: margin },
+    styles: { fontSize: 10 },
+  });
+
+  y = doc.lastAutoTable.finalY + 12;
+
+  // ─── 5. Carbon Readiness Calculation ───────────────────
+  ensureSpace(80);
+  doc.setFontSize(13).setFont("helvetica", "bold");
+  doc.text("5. Carbon Readiness Assessment", margin, y);
+  y += 8;
+
+  const d = analysisResult.carbonReadiness.details || {};
+  [
+    `Baseline Readiness = 100 - Risk Score = ${d.baseline}`,
+    `Mitigation Bonus = +${d.mitigationBonus}`,
+    `Carbon Penalties = -${d.penalty}`,
+    "",
+    `Final Carbon Readiness Score = ${crs}/100`,
+    `Readiness Level: ${analysisResult.carbonReadiness.carbonReadinessLevel}`,
+  ].forEach(line => {
+    ensureSpace(10);
+    doc.text(line, margin + 5, y);
+    y += 7;
+  });
+
+  y += 6;
+
+  // ─── 5A. CRS IMPROVEMENT ADVISORY (NEW) ─────────────────
+  ensureSpace(70);
+  doc.setFontSize(12).setFont("helvetica", "bold");
+  doc.text("5A. Carbon Readiness Improvement Advisory", margin, y);
+  y += 8;
+
+  doc.setFontSize(11).setFont("helvetica", "normal");
+  [
+    "• Transition remaining machinery to low-emission or electric alternatives (+10 to +15 CRS).",
+    "• Implement stricter dust suppression and covered material storage (+8 to +12 CRS).",
+    "• Optimize work scheduling to avoid night-only operations (+5 to +8 CRS).",
+    "• Introduce traffic and logistics optimization plans (+7 CRS).",
+    "• Re-evaluate carbon readiness after applying 2–3 high-impact mitigations."
+  ].forEach(t => {
+    ensureSpace(10);
+    doc.text(t, margin + 5, y, { maxWidth: pageWidth - margin * 2 });
+    y += 7;
+  });
+
+  y += 8;
+
+  // ─── 6. Disclaimer ─────────────────────────────────────
+  ensureSpace(60);
+  doc.setFontSize(10).setTextColor(110);
+  doc.text("Disclaimer & Scope", margin, y);
+  y += 7;
+
+  [
+    "This report is generated by CityShield as a decision-support and carbon-readiness assessment tool.",
+    "It does not constitute official carbon credit issuance, regulatory approval, or certification.",
+    "Results are based on declared inputs, estimation logic, and publicly available environmental data.",
+    "Users must verify findings with authorized agencies and comply with applicable regulations."
+  ].forEach(t => {
+    ensureSpace(8);
+    doc.text(t, margin + 5, y, { maxWidth: pageWidth - margin * 2 });
+    y += 6;
+  });
+
+  addFooter(pageNum);
+  doc.save(`CityShield_${projectType}_Carbon_Readiness_Report.pdf`);
+};
+
   const showSampleOverlay = () => {
     const sample = {
       location: 'New Delhi',
@@ -361,11 +553,10 @@ const Analyze = () => {
                     key={d}
                     type="button"
                     onClick={() => setPopulationDensity(d)}
-                    className={`py-3 px-4 rounded-xl border font-medium transition-all text-center ${
-                      populationDensity === d
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-md'
-                        : 'border-gray-300 hover:bg-gray-50 hover:border-gray-400'
-                    }`}
+                    className={`py-3 px-4 rounded-xl border font-medium transition-all text-center ${populationDensity === d
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-md'
+                      : 'border-gray-300 hover:bg-gray-50 hover:border-gray-400'
+                      }`}
                   >
                     {d.charAt(0).toUpperCase() + d.slice(1)}
                   </button>
@@ -485,11 +676,10 @@ const Analyze = () => {
             <button
               type="submit"
               disabled={loading || !locationInput.trim()}
-              className={`w-full py-4 px-6 rounded-xl font-bold text-lg transition-all shadow-lg flex items-center justify-center gap-3 transform hover:scale-[1.02] active:scale-95 ${
-                loading || !locationInput.trim()
-                  ? 'bg-gray-400 cursor-not-allowed text-white'
-                  : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white'
-              }`}
+              className={`w-full py-4 px-6 rounded-xl font-bold text-lg transition-all shadow-lg flex items-center justify-center gap-3 transform hover:scale-[1.02] active:scale-95 ${loading || !locationInput.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white'
+                }`}
             >
               {loading ? (
                 <>
@@ -529,10 +719,9 @@ const Analyze = () => {
               </div>
               <div className="mt-6 h-5 bg-gray-200/80 rounded-full overflow-hidden shadow-inner">
                 <div
-                  className={`h-full transition-all duration-1000 ease-out ${
-                    analysisResult.riskLevel?.includes('High') ? 'bg-red-600' :
+                  className={`h-full transition-all duration-1000 ease-out ${analysisResult.riskLevel?.includes('High') ? 'bg-red-600' :
                     analysisResult.riskLevel === 'Medium' ? 'bg-yellow-500' : 'bg-green-600'
-                  }`}
+                    }`}
                   style={{ width: `${Math.min(100, analysisResult.score ?? 0)}%` }}
                 />
               </div>
@@ -629,19 +818,17 @@ const Analyze = () => {
                   <div className="text-6xl font-extrabold text-gray-900">{analysisResult?.score ?? '—'}</div>
                   <div className="text-2xl text-gray-500 font-medium">/100</div>
                   <div className={`text-xl font-bold ${getRiskColor(analysisResult?.riskLevel)} flex items-center gap-2`}>
-                    <span className={`inline-block w-2.5 h-2.5 rounded-full ${
-                      analysisResult?.riskLevel?.includes('High') ? 'bg-red-600' :
+                    <span className={`inline-block w-2.5 h-2.5 rounded-full ${analysisResult?.riskLevel?.includes('High') ? 'bg-red-600' :
                       analysisResult?.riskLevel === 'Medium' ? 'bg-yellow-500' : 'bg-green-600'
-                    }`}></span>
+                      }`}></span>
                     {analysisResult?.riskLevel ?? '—'}
                   </div>
                 </div>
                 <div className="mt-6 h-3 bg-gray-200 rounded-full overflow-hidden shadow-inner">
                   <div
-                    className={`h-full transition-all duration-700 ease-out ${
-                      analysisResult?.riskLevel?.includes('High') ? 'bg-red-600' :
+                    className={`h-full transition-all duration-700 ease-out ${analysisResult?.riskLevel?.includes('High') ? 'bg-red-600' :
                       analysisResult?.riskLevel === 'Medium' ? 'bg-yellow-500' : 'bg-green-600'
-                    }`}
+                      }`}
                     style={{ width: `${Math.min(100, analysisResult?.score ?? 0)}%` }}
                   />
                 </div>
@@ -712,6 +899,37 @@ const Analyze = () => {
                   <div className="text-sm text-gray-500">Equipment Selected</div>
                   <div className="text-base font-semibold text-gray-900">{selectedEquipment.length || 0}</div>
                 </div>
+                {/* ─── CARBON READINESS SECTION ──────────────────────────────────────── */}
+                <div className="mt-8 pt-8 border-t border-gray-200">
+                  <h3 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-3">
+                    <Zap className="w-7 h-7 text-emerald-600" /> Carbon Readiness Score
+                  </h3>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-6 mb-5">
+                    <div className="text-6xl font-extrabold text-emerald-700">
+                      {analysisResult?.carbonReadiness?.carbonReadinessScore ?? '—'}
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-gray-800">
+                        / 100
+                      </div>
+                      <div className={`text-xl font-semibold mt-1 ${analysisResult?.carbonReadiness?.carbonReadinessScore >= 80 ? 'text-emerald-600' :
+                        analysisResult?.carbonReadiness?.carbonReadinessScore >= 60 ? 'text-teal-600' :
+                          analysisResult?.carbonReadiness?.carbonReadinessScore >= 40 ? 'text-amber-600' :
+                            'text-rose-600'
+                        }`}>
+                        {analysisResult?.carbonReadiness?.carbonReadinessLevel ?? '—'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-gray-600 leading-relaxed">
+                    This score indicates how prepared your project is for carbon-credit eligibility
+                    or sustainability certifications. It rewards effective mitigation actions
+                    (like dust control and low-emission equipment) while applying penalties
+                    for carbon-intensive choices (industrial type, night work, many heavy machines).
+                  </p>
+                </div>
               </div>
               {analysisResult?.mitigations?.length > 0 && (
                 <div>
@@ -744,15 +962,15 @@ const Analyze = () => {
           </div>
         </div>
       )}
- 
+
       {/* ─── MODALS ──────────────────────────────────────────────────────────────── */}
       {showSensitiveModal && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200">
             <div className="p-6 border-b flex justify-between items-center sticky top-0 bg-white z-10">
               <h3 className="text-2xl font-bold text-gray-900">Nearby Sensitive Areas</h3>
-              <button 
-                onClick={() => setShowSensitiveModal(false)} 
+              <button
+                onClick={() => setShowSensitiveModal(false)}
                 className="p-2 hover:bg-gray-100 rounded-full transition"
               >
                 <X size={28} className="text-gray-600 hover:text-gray-900" />
@@ -763,11 +981,10 @@ const Analyze = () => {
                 <button
                   key={area.id}
                   onClick={() => toggleItem(nearSensitiveArea, setNearSensitiveArea, area.id)}
-                  className={`p-6 rounded-2xl border text-left transition-all hover:shadow-lg ${
-                    nearSensitiveArea.includes(area.id)
-                      ? 'bg-amber-50 border-amber-400 shadow-sm'
-                      : 'border-gray-200 hover:border-amber-300 hover:bg-amber-50/30'
-                  }`}
+                  className={`p-6 rounded-2xl border text-left transition-all hover:shadow-lg ${nearSensitiveArea.includes(area.id)
+                    ? 'bg-amber-50 border-amber-400 shadow-sm'
+                    : 'border-gray-200 hover:border-amber-300 hover:bg-amber-50/30'
+                    }`}
                 >
                   <div className="text-lg font-semibold">{area.name}</div>
                 </button>
@@ -790,8 +1007,8 @@ const Analyze = () => {
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200">
             <div className="p-6 border-b flex justify-between items-center sticky top-0 bg-white z-10">
               <h3 className="text-2xl font-bold text-gray-900">Mitigation Measures</h3>
-              <button 
-                onClick={() => setShowMitigationModal(false)} 
+              <button
+                onClick={() => setShowMitigationModal(false)}
                 className="p-2 hover:bg-gray-100 rounded-full transition"
               >
                 <X size={28} className="text-gray-600 hover:text-gray-900" />
@@ -802,11 +1019,10 @@ const Analyze = () => {
                 <button
                   key={m.id}
                   onClick={() => toggleItem(mitigationMeasures, setMitigationMeasures, m.id)}
-                  className={`w-full p-6 rounded-2xl border text-left transition-all hover:shadow-lg ${
-                    mitigationMeasures.includes(m.id)
-                      ? 'bg-green-50 border-green-400 shadow-sm'
-                      : 'border-gray-200 hover:border-green-300 hover:bg-green-50/30'
-                  }`}
+                  className={`w-full p-6 rounded-2xl border text-left transition-all hover:shadow-lg ${mitigationMeasures.includes(m.id)
+                    ? 'bg-green-50 border-green-400 shadow-sm'
+                    : 'border-gray-200 hover:border-green-300 hover:bg-green-50/30'
+                    }`}
                 >
                   <div className="text-lg font-semibold">{m.name}</div>
                 </button>
@@ -829,8 +1045,8 @@ const Analyze = () => {
           <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200">
             <div className="p-6 border-b flex justify-between items-center sticky top-0 bg-white z-10">
               <h3 className="text-2xl font-bold text-gray-900">Select Equipment</h3>
-              <button 
-                onClick={() => setShowEquipmentModal(false)} 
+              <button
+                onClick={() => setShowEquipmentModal(false)}
                 className="p-2 hover:bg-gray-100 rounded-full transition"
               >
                 <X size={28} className="text-gray-600 hover:text-gray-900" />
@@ -841,11 +1057,10 @@ const Analyze = () => {
                 <button
                   key={eq.id}
                   onClick={() => toggleItem(selectedEquipment, setSelectedEquipment, eq.id)}
-                  className={`p-6 rounded-2xl border text-left transition-all hover:shadow-xl hover:scale-[1.02] ${
-                    selectedEquipment.includes(eq.id)
-                      ? 'bg-purple-50 border-purple-400 shadow-md'
-                      : 'border-gray-200 hover:border-purple-300 hover:bg-purple-50/30'
-                  }`}
+                  className={`p-6 rounded-2xl border text-left transition-all hover:shadow-xl hover:scale-[1.02] ${selectedEquipment.includes(eq.id)
+                    ? 'bg-purple-50 border-purple-400 shadow-md'
+                    : 'border-gray-200 hover:border-purple-300 hover:bg-purple-50/30'
+                    }`}
                 >
                   <div className="flex items-center gap-5">
                     <span className="text-5xl flex-shrink-0">{eq.icon}</span>
