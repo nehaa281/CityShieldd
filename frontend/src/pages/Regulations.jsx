@@ -34,7 +34,7 @@ const Regulations = () => {
         try {
             setPolicyNews(prev => ({ ...prev, loading: true }));
             const q = 'Environmental Protection Act India OR MoEFCC OR CPCB OR DPCC OR CAQM';
-            const res = await axios.get(`http://localhost:5001/api/regulations/news?q=${encodeURIComponent(q)}`);
+            const res = await axios.get(`http://localhost:5000/api/regulations/news?q=${encodeURIComponent(q)}`);
             setPolicyNews({ items: res.data.items || [], loading: false });
         } catch {
             setPolicyNews({ items: [], loading: false });
@@ -44,7 +44,7 @@ const Regulations = () => {
     const fetchLocalBans = async (region = 'delhi-ncr') => {
         try {
             setLocalBans(prev => ({ ...prev, loading: true }));
-            const res = await axios.get(`http://localhost:5001/api/regulations/local-bans?region=${encodeURIComponent(region)}`);
+            const res = await axios.get(`http://localhost:5000/api/regulations/local-bans?region=${encodeURIComponent(region)}`);
             setLocalBans({ items: res.data.items || [], loading: false, region });
         } catch {
             setLocalBans({ items: [], loading: false, region });
@@ -54,7 +54,7 @@ const Regulations = () => {
     const fetchWeatherAlerts = async () => {
         try {
             setWeatherAlerts(prev => ({ ...prev, loading: true }));
-            const res = await axios.get(`http://localhost:5001/api/regulations/weather-alerts?location=${encodeURIComponent(location)}`);
+            const res = await axios.get(`http://localhost:5000/api/regulations/weather-alerts?location=${encodeURIComponent(location)}`);
             setWeatherAlerts({ alerts: res.data.alerts || [], loading: false });
         } catch {
             setWeatherAlerts({ alerts: [], loading: false });
@@ -63,7 +63,7 @@ const Regulations = () => {
     const fetchWarnings = async () => {
         try {
             setWarnings(prev => ({ ...prev, loading: true }));
-            const res = await axios.get(`http://localhost:5001/api/regulations/weather-warnings?location=${encodeURIComponent(location)}`);
+            const res = await axios.get(`http://localhost:5000/api/regulations/weather-warnings?location=${encodeURIComponent(location)}`);
             setWarnings({ items: res.data.items || [], loading: false });
         } catch {
             setWarnings({ items: [], loading: false });
@@ -72,7 +72,7 @@ const Regulations = () => {
     const fetchRecent = async () => {
         try {
             setRecent(prev => ({ ...prev, loading: true }));
-            const res = await axios.get(`http://localhost:5001/api/regulations/weather-recent?location=${encodeURIComponent(location)}`);
+            const res = await axios.get(`http://localhost:5000/api/regulations/weather-recent?location=${encodeURIComponent(location)}`);
             setRecent({ items: res.data.items || [], loading: false });
         } catch {
             setRecent({ items: [], loading: false });

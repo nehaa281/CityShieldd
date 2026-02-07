@@ -9,7 +9,7 @@ const Dashboard = () => {
     const stats = [
         { label: 'Total Sites Analyzed', value: String(savedAnalyses.length || 124), icon: <Activity className="text-blue-600" />, color: 'bg-blue-50' },
         { label: 'High Risk Alerts', value: '18', icon: <AlertTriangle className="text-red-600" />, color: 'bg-red-50' },
-        { label: 'Avg Impact Score', value: '42', icon: <TrendingUp className="text-green-600" />, color: 'bg-green-50' },
+        { label: 'Avg Impact Score', value: '43', icon: <TrendingUp className="text-green-600" />, color: 'bg-green-50' },
         { label: 'Pending Approvals', value: '7', icon: <Calendar className="text-orange-600" />, color: 'bg-orange-50' },
     ];
 

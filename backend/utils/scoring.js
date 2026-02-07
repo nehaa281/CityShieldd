@@ -59,7 +59,9 @@ const nearSensitiveArea = projectDetails.nearSensitiveArea || [];
         equipAir += pollutionLevels[e.specs?.airPollution || 'medium'];
         equipDust += pollutionLevels[e.specs?.dust || 'medium'];
     });
-
+    equipNoise = Math.min(40, equipNoise);
+    equipAir = Math.min(40, equipAir);
+    equipDust = Math.min(40, equipDust);
     // ─── INDIVIDUAL SCORES (your exact methods, adapted) ────────────────────────
     // Air Quality
     let airScore = (20 + equipAir + equipDust) * projMul * aqiMul * durMul * timingImpact.air;
