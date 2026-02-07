@@ -23,7 +23,11 @@ app.get('/', (req, res) => {
     res.send('CityShield API is running');
 });
 
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-    console.log(`Gemini Free Plan Rate Limiter: Active (15 RPM)`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`);
+        console.log(`Gemini Free Plan Rate Limiter: Active (15 RPM)`);
+    });
+}
+
+module.exports = app;

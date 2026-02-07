@@ -118,7 +118,7 @@ const Analyze = () => {
     };
 
     try {
-      const res = await axios.post('http://localhost:5000/api/analyze', payload, { timeout: 15000 });
+      const res = await axios.post('/api/analyze', payload, { timeout: 15000 });
       setAnalysisResult(res.data);
       setShowResultsOverlay(true);
 
